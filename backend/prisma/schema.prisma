@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String    @id @default(cuid())
+  firstName            String
+  lastName             String
+  email                String    @unique
+  phone                String
+  password             String
+  role                 String    @default("student")
+  isVerified           Boolean   @default(false)
+  verificationToken    String?
+  verificationTokenExpires DateTime?
+  resetPasswordToken   String?
+  resetPasswordExpires DateTime?
+  selectedRoutes       Route[]   @relation("UserSelectedRoutes")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([email])
+}
+
+model Route {
+  id          String   @id @default(cuid())
+  routeName   String   @unique
+  routeNumber String   @unique
+  startPoint  String
+  endPoint    String
+  stops       Json     @default("[]")
+  schedule    Json     @default("{}")
+  isActive    Boolean  @default(true)
+  busCapacity Int      @default(50)
+  description String?
+  users       User[]   @relation("UserSelectedRoutes")
+  schedules   Schedule[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([routeName])
+  @@index([isActive])
+}
+
+model Schedule {
+  id        String   @id @default(cuid())
+  routeId   String
+  route     Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  date      DateTime
+  dayOfWeek String
+  trips     Json     @default("[]")
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([routeId])
+  @@index([date])
+  @@index([dayOfWeek])
+}
